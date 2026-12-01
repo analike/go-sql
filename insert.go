@@ -12,20 +12,31 @@ import (
 )
 
 type Insert struct {
-	values []any
-	places []int
+	values  []any
+	numbers []int
+	lastNo  int
 }
 
 func (s *Insert) WithValue(val any) *Insert {
 	s.values = append(s.values, val)
+	s.lastNo++
+	s.numbers = append(s.numbers, s.lastNo)
 	return s
 }
 
 func (s *Insert) WithValues(vals ...any) *Insert {
 	if len(vals) > 0 {
-		s.values = append(s.values, vals...)
+		for _, val := range vals {
+			s.WithValue(val)
+		}
 	}
 	return s
+}
+
+func (s *Insert) AddValue(val any) string {
+	s.lastNo++
+	s.values = append(s.values, val)
+	return fmt.Sprintf("$%d", s.lastNo)
 }
 
 func (s *Insert) GetValues() []any {
@@ -34,12 +45,10 @@ func (s *Insert) GetValues() []any {
 
 func (s *Insert) GetPlaceholders() string {
 	var (
-		count = 1
-		bag   []string
+		bag []string
 	)
-	for range s.values {
-		bag = append(bag, fmt.Sprintf("$%d", count))
-		count++
+	for _, no := range s.numbers {
+		bag = append(bag, fmt.Sprintf("$%d", no))
 	}
 	return strings.Join(bag, ", ")
 }
