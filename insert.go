@@ -12,15 +12,19 @@ import (
 )
 
 type Insert struct {
-	values  []any
-	numbers []int
-	lastNo  int
+	values []any
+	parts  []string // placeholder ($n) or a Raw SQL fragment
+	lastNo int
+}
+
+func (s *Insert) format(num int) string {
+	return fmt.Sprintf("$%d", num)
 }
 
 func (s *Insert) WithValue(val any) *Insert {
 	s.values = append(s.values, val)
 	s.lastNo++
-	s.numbers = append(s.numbers, s.lastNo)
+	s.parts = append(s.parts, s.format(s.lastNo))
 	return s
 }
 
@@ -33,10 +37,18 @@ func (s *Insert) WithValues(vals ...any) *Insert {
 	return s
 }
 
+func (s *Insert) WithRawValue(raw string) *Insert {
+	s.parts = append(s.parts, raw)
+	return s
+}
+
+// AddValue add an entry to the list of `values` without changing `parts`.
+// Useful for cases where a value has to be added to list of parameters but
+// not listed in GetPlaceholders.
 func (s *Insert) AddValue(val any) string {
 	s.lastNo++
 	s.values = append(s.values, val)
-	return fmt.Sprintf("$%d", s.lastNo)
+	return s.format(s.lastNo)
 }
 
 func (s *Insert) GetValues() []any {
@@ -44,11 +56,5 @@ func (s *Insert) GetValues() []any {
 }
 
 func (s *Insert) GetPlaceholders() string {
-	var (
-		bag []string
-	)
-	for _, no := range s.numbers {
-		bag = append(bag, fmt.Sprintf("$%d", no))
-	}
-	return strings.Join(bag, ", ")
+	return strings.Join(s.parts, ", ")
 }
