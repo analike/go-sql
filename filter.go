@@ -86,12 +86,16 @@ func (f *Filter) WithRawFilter(filter string) *Filter {
 }
 
 func (f *Filter) WithValueFormat(field string, value any, format string) *Filter {
+	return f.WithValueFormatOperator(field, value, format, "=")
+}
+
+func (f *Filter) WithValueFormatOperator(field string, value any, format, operator string) *Filter {
 	f.filters = append(
 		f.filters,
 		fmt.Sprintf(
 			"%s %s %s",
 			field,
-			"=",
+			operator,
 			fmt.Sprintf(format, f.incrementCounter().getPlaceholder()),
 		),
 	)
